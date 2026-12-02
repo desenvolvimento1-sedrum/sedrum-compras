@@ -215246,7 +215246,7 @@ function monta(){
       '<table><thead><tr><th>Item</th><th>Produto</th><th class="r">Quantidade</th><th class="r">Valor</th></tr></thead><tbody>'+itens+'</tbody></table>'+
       (conf?'<div class="ra-ok">Nota lançada'+(d.titulo?' · título '+esc(d.titulo):'')+(d.lanc?' · lançamento contábil '+esc(d.lanc):'')+(d.aguardaConferencia?' · aguardando o recebimento':'')+'</div>':
        '<div><div class="ra-k" style="margin-bottom:4px">Ao confirmar, o sistema</div><ol class="ra-fazer">'+fazer+'</ol></div>'+
-       '<div class="ra-acoes">'+(acao?'<span class="btn primary" data-a="'+acao+'">'+(UI.ico?UI.ico('check'):'')+'Confirmar e lançar a nota</span>':'<span class="muted">Resolva as pendências das etapas anteriores para confirmar.</span>')+'</div>')+
+       '<div class="ra-acoes"><span class="muted">'+(acao?'Para lançar, use <b>'+(acao==='confirmarReceber'?'Confirmar e receber':'Confirmar')+'</b> na barra de baixo.':'Resolva as pendências das etapas anteriores para confirmar.')+'</span></div>')+
       '</div></section>';
     passo.insertAdjacentHTML('afterbegin',html);
   }catch(e){}
@@ -215261,4 +215261,13 @@ function roda(){try{if(!window.DB||!DB.docsEntrada||!window.Store||!Store.remove
 var pids=(DB.pessoas||[]).filter(function(p){return so(p.doc)===CNPJ;}).map(function(p){return p.id;});
 var docs=(DB.docsEntrada||[]).filter(function(d){return pids.indexOf(d.emitente)>=0||String(d.chave||'').indexOf(CNPJ)>=0||(/SEMEAR/i.test(d.nomeEmitente||'')&&so(d.numero)==='21968');});
 docs.forEach(function(d){Store.remover('docsEntrada',d.id);});localStorage.setItem(CHAVE,'1');if(docs.length){try{if(/^#\/fis02\/\d/.test(location.hash))location.hash='#/fis02';App.render&&App.render();}catch(e){}}return true;}catch(e){return false;}}
+(function tenta(){if(roda()||n++>300)return;setTimeout(tenta,100);})();})();</script><script>/* Limpeza pontual 3 (Guilherme, 02/12/2026 14h45): apaga a NF-e 21.968 da Semear (e o título e o lançamento dela, se confirmada), o fornecedor Semear e o produto da soja. O resto fica. */
+(function(){var CHAVE='sedrum-limpa-semear-1445',CNPJ='44646915000144',n=0;function so(x){return String(x||'').replace(/\D/g,'');}
+function rm(c,id){try{if(id!=null&&Store.get(c,id))Store.remover(c,id);}catch(e){}}
+function roda(){try{if(!window.DB||!DB.docsEntrada||!window.Store||!Store.remover)return false;if(localStorage.getItem(CHAVE))return true;
+var pes=(DB.pessoas||[]).filter(function(p){return so(p.doc)===CNPJ;});var pids=pes.map(function(p){return p.id;});
+var docs=(DB.docsEntrada||[]).filter(function(d){return pids.indexOf(d.emitente)>=0||String(d.chave||'').indexOf(CNPJ)>=0||(/SEMEAR/i.test(d.nomeEmitente||'')&&so(d.numero)==='21968');});
+docs.forEach(function(d){rm('titulos',d.titulo);rm('titulosPagar',d.titulo);rm('lancamentos',d.lanc);Store.remover('docsEntrada',d.id);});
+(DB.produtos||[]).filter(function(p){return /CORDIUS C2575/i.test(p.nome||'')||pids.indexOf(p.pessoa)>=0;}).forEach(function(p){Store.remover('produtos',p.id);});
+pes.forEach(function(p){Store.remover('pessoas',p.id);});localStorage.setItem(CHAVE,'1');try{if(/^#\/fis02\/\d/.test(location.hash))location.hash='#/fis02';App.render&&App.render();}catch(e){}return true;}catch(e){return false;}}
 (function tenta(){if(roda()||n++>300)return;setTimeout(tenta,100);})();})();</script></body></html>
