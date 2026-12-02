@@ -2008,6 +2008,9 @@ main.page.plan .mini-table tbody tr[data-a]:hover td { background: var(--green-5
 .drawer .fgrid>.fld:has([data-f$='.rasc.nome']){grid-column:1/-1}
 .drawer .fgrid>.fld:has([data-f$='.logradouro']),.drawer .fgrid>.fld:has([data-f$='.municipio']){grid-column:span 2}
 @media (max-width:520px){.drawer .fgrid>.fld:has([data-f$='.logradouro']),.drawer .fgrid>.fld:has([data-f$='.municipio']){grid-column:1/-1}}
+
+/* apresentação: sem os cards de efeitos (Estoque, Tributo, Título, Crédito, Livros) no rodapé dos documentos de entrada (Guilherme, 02/12/2026) */
+body[data-rota='fis02'] .savebar .efeitos{display:none!important}
 </style><style id="skin">
 /* ===== Pele visual (base Painel Nadiana), cores SEDRUM ===== */
 :root{--skin-r:14px;--skin-sh:0 1px 2px rgba(15,61,31,.05),0 6px 18px rgba(15,61,31,.06)}
@@ -80187,6 +80190,7 @@ SEED.ajuda = SEED.ajuda || {};
     if (d.sefaz === 'A confirmar') it.push({ t: 'Consultar na SEFAZ', a: 'consultarSefaz', ico: 'search' });
     if (d.chave && d.xmlOriginal) it.push({ t: 'Baixar o XML', a: 'baixarXml', ico: 'download' });
     if (conf && F.pode.lancar()) it.push({ t: 'Estornar', a: 'estornar', ico: 'trash', del: true });
+    if (!conf && F.pode.lancar()) it.push({ t: 'Excluir documento', a: 'excluirDocEntrada', ico: 'trash', del: true });   // nota ainda não confirmada: pode ser excluída e importada de novo (Guilherme, 02/12/2026)
     return UI.mais('fis-doc', it.concat(UI.itensEnvio('docEntrada', d.id, F.rot(d))), 'Mais ações');
   }
   // PT-0018 (ARQ-02): a única definição do que o Resumo fiscal da nota mostra (chave, SEFAZ, manifestação, escrituração, frete, lançamento), em pares [rótulo, html].
@@ -80466,6 +80470,13 @@ SEED.ajuda = SEED.ajuda || {};
     var ped = d.pedidos.length ? Dom.pedido(d.pedidos[0]) : null;
     Motor.tarefa({ para: ped ? ped.comprador : 'ana', titulo: 'Aviso · ' + F.rot(d) + ' recusada: ' + tipo.toLowerCase() + ' · ' + w.motivo, rota: '#/fis02/' + d.id, objeto: { tipo: 'docEntrada', id: d.id }, tipo: 'Aviso' });
     Store.log('docEntrada', d.id, 'Recusado', tipo + ' · ' + w.motivo); p.ui.modal = null;
+  };
+  A.excluirDocEntrada = function (el, ev, p) {
+    var d = D(p); App.menuAberto = null;
+    if (d.situacao === 'Confirmado') throw new Error('Nota confirmada não se exclui: use Estornar');
+    App.motivo({ titulo: 'Excluir ' + F.rot(d), rotulo: 'Motivo', botao: 'Excluir', perigo: true, corpo: UI.note('O documento sai da caixa de entrada. Se veio de XML, o mesmo XML pode ser importado de novo.', 'amber'),
+      ok: function (m) { var rot = F.rot(d); try { Store.log('docEntrada', d.id, 'Excluído', m); } catch (e) { } Store.remover('docsEntrada', d.id); App.toast && App.toast(rot + ' excluído'); App.ir('#/fis02'); } });
+    return false;
   };
   A.estornar = function (el, ev, p) {
     var d = D(p); App.menuAberto = null;
@@ -97936,6 +97947,18 @@ SEED.ajuda = SEED.ajuda || {};
   }
   function semEndereco(e) { return !e || !['cep', 'logradouro', 'numero', 'complemento', 'bairro', 'municipio', 'ie'].some(function (k) { return tr(e[k]); }); }
   function basePessoa(pfx) { return pfx.slice(0, pfx.lastIndexOf('.')); }   // '__cad.<n>.rasc' → '__cad.<n>' (estado do drawer)
+  // Grupo empresarial no cadastro rápido (Guilherme, 02/12/2026): vem preenchido quando já existe pessoa com a mesma raiz do CNPJ num grupo
+  function grupoPelaRaiz(doc) { var rz = CPs.raiz(doc); if (!rz) return null;
+    var pe = (DB.pessoas || []).filter(function (x) { return x.grupoId != null && x.grupoId !== '' && CPs.raiz(x.doc) === rz; })[0]; if (pe) return +pe.grupoId;
+    var g = (DB.gruposEmpresariais || []).filter(function (x) { var m = x.matriz && Store.get('pessoas', x.matriz); return x.situacao !== 'Inativo' && m && CPs.raiz(m.doc) === rz; })[0]; return g ? g.id : null; }
+  function campoGrupoDrawer(r, pfx) {
+    var rz = CPs.raiz(r.doc);
+    if (rz && r.__grupoRaiz !== rz) { r.__grupoRaiz = rz; var sug = grupoPelaRaiz(r.doc); if (sug != null && (r.grupoId == null || r.grupoId === '')) { r.grupoId = sug; r.__grupoAuto = true; } }
+    var g = r.grupoId != null && r.grupoId !== '' ? Store.get('gruposEmpresariais', +r.grupoId) : null;
+    var ops = (DB.gruposEmpresariais || []).filter(function (x) { return x.situacao !== 'Inativo' || x.id === +r.grupoId; }).map(function (x) { return [x.id, x.codigo + ' · ' + x.nome]; });
+    return UI.fgrid('1fr', UI.campo({ rotulo: 'Grupo empresarial', html: UI.sel({ cad: 'gruposEmpresariais', f: pfx + '.grupoId', valor: r.grupoId, num: true, vazio: '— sem grupo —', opcoes: ops }) +
+      (g && r.__grupoAuto ? '<small class="muted">Preenchido pela raiz do CNPJ (' + esc(rz) + '): já há empresa desse grupo com a mesma raiz.</small>' : (rz ? '<small class="muted">Nenhuma empresa com a raiz ' + esc(rz) + ' está num grupo.</small>' : '')) }));
+  }
   function corpoDrawer(est, pfx, p, er, ac) {
     var r = est.rasc; var b = basePessoa(pfx); var add = est.addCat || {};
     var linhas = (r.categorizacoes || []).map(function (v, i) { var c = Cad.categorizacao(v.cat) || {};
@@ -97949,6 +97972,7 @@ SEED.ajuda = SEED.ajuda || {};
         (er.categorizacoes ? '<div class="err-msg">' + esc(er.categorizacoes) + '</div>' : '') +
         UI.fgrid('2fr 1fr 1fr', UI.sel({ cad: 'categorizacoes', f: b + '.addCat.cat', valor: add.cat, num: true, vazio: 'Adicionar categorização', opcoes: opcoesCat(r, true) }) + UI.btn('Adicionar', { a: 'cpeDAddCat', arg: b, ico: 'plus' }) +
           UI.btn('Nova categorização', { ghost: true, a: 'cpeDNovaCat', arg: b, ico: 'plus', dis: !Cad.drawer.podeCriar('categorizacoes') })) }) +
+      (r.tipo === 'PJ' ? Cad.ui.card({ titulo: 'Grupo empresarial', ico: 'users', corpo: campoGrupoDrawer(r, pfx) }) : '') +
       Cad.ui.card({ titulo: 'Endereço principal', ico: 'pin', corpo: camposEndereco(pfx + '.enderecos.0', en, ee, { semTipo: true }) }) +
       (pend.length ? UI.note('<b>Pré-cadastro</b> · falta: ' + esc(pend.join(' · ')) + ' · complete no cadastro da pessoa (CPE01)', 'amber') : '');
   }
@@ -97965,7 +97989,9 @@ SEED.ajuda = SEED.ajuda || {};
         var pc = parecidas(r); if (pc.length) { est.parecidos = pc.map(function (z) { return { id: z.p.id, criterio: z.criterio }; }); est.podeMesmo = pode('duplicidade'); return null; }
       }
       if (est.mesmoAssim && !pode('duplicidade')) throw new Error('Sem permissão para criar com duplicidade provável');
+      var gSel = r.grupoId != null && r.grupoId !== '' ? +r.grupoId : null; r.grupoId = null; r.papelGrupo = null; delete r.__grupoRaiz; delete r.__grupoAuto;
       var s = CPs.salvarCadastro(r, { canal: canal });
+      if (gSel != null) { try { CPs.vincularGrupo(gSel, s.id, null); s = Store.get('pessoas', s.id) || s; } catch (eG) { App.toast && App.toast('Pessoa salva; grupo não vinculado: ' + eG.message); } }
       if (est.mesmoAssim && est.parecidos) CPs.duplicidadeIgnorada(s.id, est.parecidos.map(function (z) { return { p: z.id, criterio: z.criterio }; }));   // QA0-1-25, como na tela
       return s;
     },
@@ -215143,4 +215169,4 @@ window.Prot = window.Prot || {}; window.Prot.CATALOGO = [{"a": "cmp01_solicitaco
 })();
 
 </script>
-</body></html>
+<script>(function(){function r(){try{document.body.dataset.rota=(location.hash.split('/')[1]||'').split('?')[0]}catch(e){}}window.addEventListener('hashchange',r);document.addEventListener('DOMContentLoaded',r);r();})();</script></body></html>
