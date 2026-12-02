@@ -2014,6 +2014,13 @@ body[data-rota='fis02'] .savebar .efeitos{display:none!important}
 
 /* apresentação: menos avisos informativos na nota (Guilherme, 02/12/2026) */
 body[data-rota='fis02'] main .note.blue,body[data-rota='fis02'] main .note.info{display:none!important}
+
+/* apresentação: etapa Conferir e confirmar enxuta, só o resumo por item (Guilherme, 02/12/2026) */
+body[data-rota='fis02'] main > .note:not(.amber):not(.red),body[data-rota='fis02'] main > .note.teste{display:none!important}
+body[data-rota='fis02'] main .doc-passo > .note:not(.amber):not(.red){display:none!important}
+body[data-rota='fis02'] main .doc-passo:has(> .livro-seg) > .livro-seg,
+body[data-rota='fis02'] main .doc-passo:has(> .livro-seg) > section.card:first-of-type,
+body[data-rota='fis02'] main .doc-passo:has(> .livro-seg) > section.table-card{display:none!important}
 </style><style id="skin">
 /* ===== Pele visual (base Painel Nadiana), cores SEDRUM ===== */
 :root{--skin-r:14px;--skin-sh:0 1px 2px rgba(15,61,31,.05),0 6px 18px rgba(15,61,31,.06)}
