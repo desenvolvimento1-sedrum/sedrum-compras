@@ -1993,6 +1993,16 @@ main.page.plan .mini-table tbody tr[data-a]:hover td { background: var(--green-5
 .arm-leg { display: flex; flex-wrap: wrap; gap: 12px; font-size: 12px; color: var(--muted); }
 .arm-leg span::before { content: ''; display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 3px; vertical-align: -1px; background: var(--leg); }
 
+
+/* emitente sem cadastro: campo em vermelho e botão Cadastrar ao lado (Guilherme, 02/12/2026) */
+.emit-sem{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.emit-sem>*:first-child{flex:1 1 160px;min-width:0;border-color:#d92d20!important;background:#fef3f2!important;color:#b42318!important}
+.emit-sem-tag{font-size:12px;font-weight:600;color:#b42318;white-space:nowrap}
+
+/* gaveta estreita (ex.: Cadastrar fornecedor com os dados do XML): campos quebram linha em vez de espremer (02/12/2026) */
+.drawer .fgrid{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))!important}
+.drawer .fgrid>.fld{min-width:0}
+.drawer .fgrid>.fld:has(>.linha){grid-column:1/-1}
 </style><style id="skin">
 /* ===== Pele visual (base Painel Nadiana), cores SEDRUM ===== */
 :root{--skin-r:14px;--skin-sh:0 1px 2px rgba(15,61,31,.05),0 6px 18px rgba(15,61,31,.06)}
@@ -79730,7 +79740,8 @@ SEED.ajuda = SEED.ajuda || {};
     var vale = Motor.param('fis.divergenciaCondicaoVale', 'XML') === 'XML' && (d.duplicatas || []).length ? 'XML' : 'Condição';
     var entrada = d.entrada ? UI.data(d.entrada) + (d.recebimentos.length ? (F.tipo(d) === 'Serviço' ? ' · aceite' : ' · conferência física') : '') : (d.dataAnterior ? UI.data(d.dataAnterior) : (pv && pv.aguardaConferencia || d.aguardaConferencia ? 'Na conferência física' : 'Na confirmação'));
     var t = F.tipo(d);
-    var h = UI.campo({ rotulo: d.modelo === 'CT-e' || d.modelo === 'RPA' ? 'Transportador' : (d.modelo === 'NFS-e' ? 'Prestador' : 'Emitente'), html: ro(UI.esc((pes.nome || d.nomeEmitente || 'Sem cadastro') + (pes.uf ? ' · ' + pes.uf : ''))) }) +
+    var semCad = !Motor.cad('pessoas', d.emitente), podeCadXml = semCad && editavel(d) && emitenteXml(d);
+    var h = UI.campo({ rotulo: d.modelo === 'CT-e' || d.modelo === 'RPA' ? 'Transportador' : (d.modelo === 'NFS-e' ? 'Prestador' : 'Emitente'), html: (semCad ? '<div class="emit-sem">' : '') + ro(UI.esc((pes.nome || d.nomeEmitente || 'Sem cadastro') + (pes.uf ? ' · ' + pes.uf : ''))) + (semCad ? '<span class="emit-sem-tag">Sem cadastro</span>' + (podeCadXml ? UI.btn('Cadastrar', { sm: true, ico: 'plus', a: 'cadFornecedorXml', title: 'Cadastrar fornecedor com os dados do XML' }) : '') + '</div>' : '') }) +
       UI.campo({ rotulo: 'Regime do emitente', html: ro(UI.esc(pes.regime || regimeCrt(d.crt) || '—'), d.crt && regimeCrt(d.crt) && pes.regime && regimeCrt(d.crt) !== pes.regime && pes.regime !== 'Pessoa física' ? 'XML: ' + regimeCrt(d.crt) : null) }) +
       UI.campo({ rotulo: 'Estabelecimento', html: ro(UI.esc(est.nome || '—'), d.papel && d.papel !== 'Destinatário' ? d.papel : null) }) +
       UI.campo({ rotulo: 'Operação', req: true, html: d.operacao ? ro(UI.esc(UI.operacaoTxt(d.operacao)), opRotulo(d)) : '<div class="inp err">' + UI.esc('Sem operação') + '</div>' }) +
