@@ -2003,6 +2003,11 @@ main.page.plan .mini-table tbody tr[data-a]:hover td { background: var(--green-5
 .drawer .fgrid{grid-template-columns:repeat(auto-fit,minmax(170px,1fr))!important}
 .drawer .fgrid>.fld{min-width:0}
 .drawer .fgrid>.fld:has(>.linha){grid-column:1/-1}
+
+/* cadastro pela gaveta: razão social em linha inteira; logradouro e município em 2 colunas (02/12/2026) */
+.drawer .fgrid>.fld:has([data-f$='.rasc.nome']){grid-column:1/-1}
+.drawer .fgrid>.fld:has([data-f$='.logradouro']),.drawer .fgrid>.fld:has([data-f$='.municipio']){grid-column:span 2}
+@media (max-width:520px){.drawer .fgrid>.fld:has([data-f$='.logradouro']),.drawer .fgrid>.fld:has([data-f$='.municipio']){grid-column:1/-1}}
 </style><style id="skin">
 /* ===== Pele visual (base Painel Nadiana), cores SEDRUM ===== */
 :root{--skin-r:14px;--skin-sh:0 1px 2px rgba(15,61,31,.05),0 6px 18px rgba(15,61,31,.06)}
@@ -64910,7 +64915,7 @@ SEED.ajuda = SEED.ajuda || {};
   function aplicarDadosXml(r, e) {
     var d = soN(e.doc);
     aplicarTipo(r, d.length === 11 ? 'PF' : 'PJ', true);
-    r.doc = fmtDoc(d, r.tipo); r.nome = tr(e.nome); r.fantasia = tr(e.fantasia) || r.nome;
+    r.doc = fmtDoc(d, r.tipo); r.nome = tr(e.nome); r.fantasia = r.nome; if (tr(e.fantasia) && tr(e.fantasia) !== r.nome) r.apelido = tr(e.fantasia);   // mostra a razão social; o fantasia do XML (às vezes a cidade da filial) vai para o apelido (02/12/2026)
     r.uf = UFS.indexOf(String(e.uf || '').toUpperCase()) >= 0 ? String(e.uf).toUpperCase() : ''; r.cidade = tr(e.cidade);
     r.endereco = { cep: fmtCep(e.cep), logradouro: tr(e.logradouro), numero: tr(e.numero), bairro: tr(e.bairro) };
     var ie = tr(e.ie); var temIe = !!ie && !/isent/i.test(ie);
@@ -80309,7 +80314,10 @@ SEED.ajuda = SEED.ajuda || {};
   }
   A.cadProdutoItem = function (el, ev, p, arg) {
     var d = D(p); exigeLancar(d); var it = itemDe(d, arg); if (!it || it.ligado) throw new Error('Item não encontrado');
-    if (!Motor.cad('pessoas', d.emitente)) throw new Error('Cadastre o fornecedor antes: o código do produto e o de-para são do fornecedor');
+    if (!Motor.cad('pessoas', d.emitente)) {   // fornecedor sem cadastro: abre o cadastro do fornecedor pelo XML em vez de só avisar (Guilherme, 02/12/2026)
+      if (emitenteXml(d)) { A.cadFornecedorXml(el, ev, p); p.ui.nota = { html: 'Primeiro o fornecedor: salve o cadastro e depois clique de novo em <b>Cadastrar produto pelo item</b>. O código do produto e o de-para são do fornecedor.' }; return; }
+      throw new Error('Cadastre o fornecedor antes: o código do produto e o de-para são do fornecedor');
+    }
     if (!window.Prod) throw new Error('O cadastro de produtos não está disponível');
     if (Dom.produtosParecidos(d, it.xml, 8).length) { p.ui.pp = { n: it.n }; p.ui.modal = 'prod-parecidos'; p.ui.drawer = null; return; }
     abrirCadastroProduto(p, d, it);
@@ -97914,7 +97922,7 @@ SEED.ajuda = SEED.ajuda || {};
   // O município vem pelo código IBGE (cMun) do XML; a amostra de municípios do M00 ganha o da nota quando ainda não o tem.
   function aplicarDadosXml(r, e) {
     var d = soN(e.doc); r.tipo = d.length === 11 ? 'PF' : 'PJ'; r.doc = Cad.fmt.doc(d, r.tipo);
-    r.nome = tr(e.nome); r.fantasia = r.tipo === 'PJ' ? tr(e.fantasia) : '';
+    r.nome = tr(e.nome); r.fantasia = ''; if (r.tipo === 'PJ' && tr(e.fantasia) && tr(e.fantasia) !== r.nome) r.apelido = tr(e.fantasia);   // mostra a razão social; o fantasia do XML vai para o apelido (02/12/2026)
     var uf = String(e.uf || '').toUpperCase(); var cod = soN(e.codMun);
     var mun = (cod && Cad.municipio(cod)) || (e.cidade ? Cad.buscarMunicipio(e.cidade, uf) : null);
     if (!mun && cod.length === 7 && tr(e.cidade) && Cad.UFS.indexOf(uf) >= 0) { mun = { cod: cod, nome: tr(e.cidade), uf: uf }; Cad.municipios.push(mun); }
