@@ -2011,6 +2011,9 @@ main.page.plan .mini-table tbody tr[data-a]:hover td { background: var(--green-5
 
 /* apresentação: sem os cards de efeitos (Estoque, Tributo, Título, Crédito, Livros) no rodapé dos documentos de entrada (Guilherme, 02/12/2026) */
 body[data-rota='fis02'] .savebar .efeitos{display:none!important}
+
+/* apresentação: menos avisos informativos na nota (Guilherme, 02/12/2026) */
+body[data-rota='fis02'] main .note.blue,body[data-rota='fis02'] main .note.info{display:none!important}
 </style><style id="skin">
 /* ===== Pele visual (base Painel Nadiana), cores SEDRUM ===== */
 :root{--skin-r:14px;--skin-sh:0 1px 2px rgba(15,61,31,.05),0 6px 18px rgba(15,61,31,.06)}
@@ -215169,4 +215172,7 @@ window.Prot = window.Prot || {}; window.Prot.CATALOGO = [{"a": "cmp01_solicitaco
 })();
 
 </script>
-<script>(function(){function r(){try{document.body.dataset.rota=(location.hash.split('/')[1]||'').split('?')[0]}catch(e){}}window.addEventListener('hashchange',r);document.addEventListener('DOMContentLoaded',r);r();})();</script></body></html>
+<script>(function(){function r(){try{document.body.dataset.rota=(location.hash.split('/')[1]||'').split('?')[0]}catch(e){}}window.addEventListener('hashchange',r);document.addEventListener('DOMContentLoaded',r);r();})();</script><script>/* MODO APRESENTAÇÃO (02/12/2026): a nota do XML confirma direto na demonstração.
+   Regras 2 (compra sem pedido acima do limite), 6 (item fora do pedido) e 12 (fornecedor em pré-cadastro) só avisam; divergência de ICMS do XML não pede aprovação. */
+(function(){function ap(){try{if(!window.Motor||!Motor.regra||!window.DB)return false;[2,6,12].forEach(function(i){var r=Motor.regra(i);if(r)r.efeito='Avisa';});DB.parametros=DB.parametros||{};DB.parametros['fis.toleranciaImpostoValor']=1e12;DB.parametros['fis.toleranciaImpostoPct']=1e12;return true;}catch(e){return false;}}
+var n=0;(function tenta(){if(ap()||n++>200)return;setTimeout(tenta,100);})();window.addEventListener('hashchange',ap);})();</script></body></html>
