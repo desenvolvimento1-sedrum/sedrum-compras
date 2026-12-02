@@ -79698,6 +79698,15 @@ SEED.ajuda = SEED.ajuda || {};
   F.itemDe = itemDe;
   function opRotulo(d) { return d.operacaoPorTipo || d.operacaoRotulo ? (d.operacaoRotulo || 'pela CFOP') : (d.operacaoOrigem === 'Usuário' ? 'trocada pelo usuário' : (d.operacaoOrigem || '')); }
   // Emitente como veio no XML (PT-0165): base do botão "Cadastrar fornecedor com os dados do XML"; sem CNPJ/CPF no XML, não há o que cadastrar
+  // Operação editável na nota: vem a sugestão preenchida e o usuário troca direto na lista (Guilherme, 02/12/2026)
+  function selOperacao(d) {
+    var cands = []; try { cands = F.candidatas(d).map(function (o) { return o.id; }); } catch (e) { }
+    var ops = F.opsEntrada().slice().sort(function (a, b) { return (cands.indexOf(b.id) >= 0) - (cands.indexOf(a.id) >= 0); });
+    var o = '<option value=""' + (d.operacao ? '' : ' selected') + '>Escolha a operação…</option>' + ops.map(function (x) {
+      return '<option value="' + x.id + '"' + (+d.operacao === +x.id ? ' selected' : '') + '>' + UI.esc(UI.operacaoTxt(x.id)) + (cands.indexOf(x.id) >= 0 ? ' · pela CFOP' : '') + '</option>'; }).join('');
+    var rot = d.operacao ? opRotulo(d) : '';
+    return '<select class="inp' + (d.operacao ? '' : ' err') + '" data-f="opSel" data-a-change="trocarOpDireto">' + o + '</select>' + (rot ? '<small class="muted">' + UI.esc(rot) + '</small>' : '');
+  }
   function emitenteXml(d) {
     var x = d.xmlOriginal || {}; var e = x.emit || (x.cnpjEmitente ? { doc: x.cnpjEmitente, nome: x.nomeEmitente, uf: x.ufEmitente, crt: x.crt } : null);
     return e && u.soN(e.doc) ? e : null;
@@ -79783,7 +79792,7 @@ SEED.ajuda = SEED.ajuda || {};
     var h = UI.campo({ rotulo: d.modelo === 'CT-e' || d.modelo === 'RPA' ? 'Transportador' : (d.modelo === 'NFS-e' ? 'Prestador' : 'Emitente'), html: (semCad ? '<div class="emit-sem">' : '') + ro(UI.esc((pes.nome || d.nomeEmitente || 'Sem cadastro') + (pes.uf ? ' · ' + pes.uf : ''))) + (semCad ? '<span class="emit-sem-tag">Sem cadastro</span>' + (podeCadXml ? UI.btn('Cadastrar', { sm: true, ico: 'plus', a: 'cadFornecedorXml', title: 'Cadastrar fornecedor com os dados do XML' }) : '') + '</div>' : '') }) +
       UI.campo({ rotulo: 'Regime do emitente', html: ro(UI.esc(pes.regime || regimeCrt(d.crt) || '—'), d.crt && regimeCrt(d.crt) && pes.regime && regimeCrt(d.crt) !== pes.regime && pes.regime !== 'Pessoa física' ? 'XML: ' + regimeCrt(d.crt) : null) }) +
       UI.campo({ rotulo: 'Estabelecimento', html: ro(UI.esc(est.nome || '—'), d.papel && d.papel !== 'Destinatário' ? d.papel : null) }) +
-      UI.campo({ rotulo: 'Operação', req: true, html: d.operacao ? ro(UI.esc(UI.operacaoTxt(d.operacao)), opRotulo(d)) : '<div class="inp err">' + UI.esc('Sem operação') + '</div>' }) +
+      UI.campo({ rotulo: 'Operação', req: true, html: (editavel(d) && F.pode.operacao()) ? selOperacao(d) : (d.operacao ? ro(UI.esc(UI.operacaoTxt(d.operacao)), opRotulo(d)) : '<div class="inp err">' + UI.esc('Sem operação') + '</div>') }) +
       UI.campo({ rotulo: 'Pedidos', html: ro(d.pedidos.length ? d.pedidos.map(function (x) { var pp = Dom.pedido(x); return UI.link('Pedido ' + (pp ? pp.numero : x), '#/cmp03/' + x); }).join(' · ') : '—') }) +
       UI.campo({ rotulo: 'Emissão', html: ro(UI.data(d.emissao)) }) + UI.campo({ rotulo: 'Entrada', html: ro(UI.esc(entrada), d.extemporanea ? 'Extemporânea' : (d.dataAnterior ? 'Data anterior' : null)) }) +
       UI.campo({ rotulo: 'Condição e vencimentos', html: ro(UI.esc((Motor.temParcelasManuais(ped0) ? Motor.rotuloCondicaoPedido(ped0) + ' · ' : (cond.nome ? cond.nome + ' · ' : '')) + (venc || '—')), parc.length ? vale : null) }) +
@@ -80424,6 +80433,11 @@ SEED.ajuda = SEED.ajuda || {};
   };
   A.trocarOp = function (el, ev, p) { var d = D(p); exigeLancar(d); if (!F.pode.operacao()) throw new Error('Falta a permissão do campo Operação'); p.ui.top = { op: null, motivo: '' }; p.ui.modal = 'trocar-op'; p.ui.drawer = null; App.menuAberto = null; };
   A.escolherOp = function (el, ev, p, arg) { p.ui.top.op = +arg; };
+  A.trocarOpDireto = function (el, ev, p) {
+    var d = D(p); exigeLancar(d); if (!F.pode.operacao()) throw new Error('Falta a permissão do campo Operação');
+    var v = +el.value; if (!v || v === +d.operacao) return;
+    p.ui.top = { op: v, motivo: 'Escolhida na nota' }; A.trocarOpOk(el, ev, p);
+  };
   A.trocarOpOk = function (el, ev, p) {
     var d = D(p); var w = p.ui.top; if (!w.op) throw new Error('Escolha a operação'); if (!String(w.motivo || '').trim()) throw new Error('Informe o motivo');
     var de = d.operacao; d.operacao = w.op; d.operacaoOrigem = 'Usuário'; d.operacaoPorTipo = false; d.operacaoRotulo = 'trocada pelo usuário';
