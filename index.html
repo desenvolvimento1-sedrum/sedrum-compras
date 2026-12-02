@@ -2025,6 +2025,9 @@ body[data-rota='fis02'] main .doc-passo:has(> .livro-seg) > section.table-card{d
 /* apresentação: sem avisos azuis e amarelos na nota (faixa de pendências da Captura e notas dos quadros); vermelho fica (Guilherme, 02/12/2026) */
 body[data-rota='fis02'] main .st-pend{display:none!important}
 body[data-rota='fis02'] main .note:not(.red){display:none!important}
+
+/* apresentação: sem a faixa de status de cima (Captura, Recebimento, Escrituração, Título, Pagamento); fica só a das etapas do lançamento (Guilherme, 02/12/2026) */
+body[data-rota='fis02'] main > .title-row + .sol-step,body[data-rota='fis02'] main > .title-row + .sol-step + .st-pend{display:none!important}
 </style><style id="skin">
 /* ===== Pele visual (base Painel Nadiana), cores SEDRUM ===== */
 :root{--skin-r:14px;--skin-sh:0 1px 2px rgba(15,61,31,.05),0 6px 18px rgba(15,61,31,.06)}
